@@ -1,47 +1,97 @@
-# Treino Híbrido — como colocar no celular
+# Treino Híbrido
 
-Não existe `.apk` aqui porque compilar um app Android exige o Android SDK,
-que não está disponível neste ambiente. Este é um **PWA**: instala na tela
-inicial com ícone próprio, abre em tela cheia sem barra do navegador e
-funciona offline. Na prática você não vai notar diferença de um app nativo.
+App de treino que roda no celular: plano editável, registro de treinos e
+corridas, histórico e gráficos. Tudo offline, sem conta e sem servidor.
 
-## Opção 1 — GitHub Pages (recomendado, grátis, 5 min)
+## O que tem
 
-1. Crie um repositório novo no GitHub (pode ser público).
-2. Suba estes arquivos na raiz do repositório:
-   `index.html`, `manifest.json`, `sw.js` e a pasta `icons/`.
-3. No repositório: **Settings → Pages → Source: Deploy from a branch →
-   Branch: main / (root)** → Save.
-4. Aguarde ~1 min. A URL fica `https://SEU-USUARIO.github.io/NOME-DO-REPO/`.
-5. Abra essa URL no Chrome do Android → menu ⋮ → **Adicionar à tela inicial**
-   (ou toque no botão "Instalar" que aparece no topo do app).
+- **Hoje** — o treino do dia. Marca série, digita carga, cronômetro de
+  descanso começa sozinho. No fim, "Finalizar treino" grava tudo no histórico.
+- **Histórico** — calendário das últimas 52 semanas (quanto mais forte a cor,
+  mais pesado foi o dia) e a lista de tudo que já foi registrado.
+- **Progresso** — volume por semana, evolução de carga por exercício,
+  distância e pace das corridas, séries por grupo muscular.
+- **Planos** — vários planos independentes. Dá pra criar, duplicar, editar
+  cada dia e cada exercício (nome, grupo, séries, reps, esforço da última série).
 
-O HTTPS do GitHub Pages é o que libera o service worker, e é ele que faz o
-app funcionar sem internet depois da primeira abertura.
+Corridas são registradas na mão: distância + tempo, e o pace sai calculado.
 
-## Opção 2 — Netlify Drop (mais rápido, sem conta no começo)
+## Planos prontos
 
-1. Acesse `app.netlify.com/drop`.
-2. Arraste a pasta inteira (com `index.html` na raiz dela).
-3. Copie a URL gerada e abra no Chrome do Android → Adicionar à tela inicial.
+Seis, cada um pra uma situação. Antes de adicionar, o app mostra o raciocínio
+por trás — por que a semana tem aquele formato.
 
-## Opção 3 — só o arquivo, sem hospedar
+| Plano | Pra quando |
+|---|---|
+| **Híbrido — hipertrofia 2×/sem** | O equilíbrio: ganhar músculo sem largar a corrida |
+| **Meia maratona — corrida em foco** | Prova marcada; a musculação vira suporte |
+| **Powerbuilding — força em foco** | A barra manda; cardio só como base aeróbica |
+| **Hyrox — condicionamento** | Prova de corrida + estações; treina correr cansado |
+| **Semana curta — 3 dias** | Viagem ou semana cheia, sem perder o estímulo |
+| **Semana leve — deload** | A cada 4-8 semanas, pra dissipar fadiga |
 
-Salve `index.html` no celular e abra pelo gerenciador de arquivos.
-Funciona, mas **sem** service worker: não instala como app de verdade e
-depende do arquivo estar lá. Serve pra testar.
+Eles foram montados em cima de coisas bem estabelecidas: distribuição 80/20 de
+intensidade na corrida, duas sessões de força por semana como dose mínima pra
+melhorar economia de corrida, volume (não intensidade) de endurance como
+principal mediador da interferência com ganho de força, equivalência entre
+treino dividido e corpo inteiro quando o volume semanal é igual, e deload a
+cada 4 a 8 semanas.
 
-## Quer o .apk de verdade depois?
+## Onde ficam os dados
 
-Com a URL da Opção 1 ou 2 em mãos, o **PWABuilder** (pwabuilder.com) empacota
-um PWA hospedado num `.apk` assinado, de graça, sem você escrever código.
-Cole a URL, ele valida o manifest e gera o pacote Android para download.
+No `localStorage` do próprio aparelho. Nada sai dele. Isso também significa que
+**limpar os dados do app apaga tudo** — em Ajustes (engrenagem) tem
+*Exportar*, que salva um `.json` com planos, histórico e cargas. Vale fazer de
+vez em quando; *Importar* devolve tudo.
 
-## O que o app guarda
+As cargas da versão anterior do app são migradas sozinhas na primeira abertura.
 
-- **Séries marcadas** — zeram sozinhas toda segunda-feira.
-- **Carga de cada exercício** — essas ficam salvas indefinidamente, pra você
-  saber onde parou na semana anterior.
+## Rodar no computador
 
-Tudo fica no `localStorage` do próprio celular. Nada sai do aparelho, não tem
-servidor nem conta. Limpar os dados do navegador apaga o histórico.
+Precisa de um servidor local — os arquivos usam módulos ES, que não funcionam
+abrindo o `index.html` direto pelo `file://`.
+
+```bash
+python3 -m http.server 4173
+```
+
+Depois abra `http://localhost:4173`.
+
+## Gerar o APK de novo
+
+1. Suba os arquivos atualizados para o GitHub Pages:
+
+```bash
+git add -A && git commit -m "atualiza app" && git push
+```
+
+2. Em `pwabuilder.com`, cole a URL
+   `https://felipeschmitt04.github.io/treino-hibrido-app/`, escolha
+   **Google Play → Generate Package** e baixe o zip. O `Treino.apk` de dentro
+   dele instala direto no Android (é preciso permitir "fontes desconhecidas").
+
+O `signing.keystore` e a senha vieram no primeiro pacote e estão em
+`apk-android/`. Só importam se um dia você quiser publicar na Play Store com a
+mesma identidade — para uso pessoal, pode ignorar.
+
+## Arquivos
+
+```
+index.html        casca da página
+styles.css        design system (tema escuro e claro)
+sw.js             service worker — é o que faz funcionar offline
+js/app.js         boot, roteador e barra superior
+js/store.js       estado, persistência, migração e estatísticas
+js/data.js        plano padrão
+js/plan-library.js os seis planos prontos e a fundamentação de cada um
+js/voice.js       os textos do app num lugar só, fácil de afinar
+js/util.js        datas, formatação
+js/ui.js          ícones, bottom sheet, toast
+js/charts.js      gráficos em SVG, sem biblioteca
+js/timer.js       cronômetro de descanso
+js/screen-*.js    uma tela cada
+```
+
+Os ícones em `icons/` saem de `tools-make-icons.py` — Python puro, sem nenhuma
+dependência. Rode `python3 tools-make-icons.py` se quiser mexer na marca; ele
+grava os PNGs em `out/`, é só copiar pra `icons/`.

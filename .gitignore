@@ -1,0 +1,10 @@
+# o pacote gerado pelo PWABuilder — contém a chave de assinatura e a senha,
+# não pode ir pra um repositório público
+apk-android/
+out/
+*.keystore
+*.apk
+*.aab
+
+.DS_Store
+.claude/
