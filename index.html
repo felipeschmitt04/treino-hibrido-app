@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Treino Híbrido</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16181C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="apple-touch-icon" href="icons/apple-touch-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --concrete:#E8E6E1; --concrete-2:#DCD9D2;
+    --ink:#16181C; --iron:#33414E; --bib:#DB4A24;
+    --muted:#6E6A63; --line:#C9C5BC; --pad:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{overscroll-behavior-y:contain}
+  body{
+    margin:0;background:var(--concrete);color:var(--ink);
+    font-family:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    font-size:15px;line-height:1.4;padding-bottom:110px;
+    -webkit-user-select:none;user-select:none;
+  }
+  .narrow{font-family:"Archivo Narrow","Archivo",sans-serif}
+
+  header{position:sticky;top:0;z-index:40;background:var(--ink);color:var(--concrete);
+    padding:calc(10px + env(safe-area-inset-top)) var(--pad) 0}
+  .brand{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:10px}
+  .brand h1{font-family:"Archivo Narrow","Archivo",sans-serif;font-weight:700;font-size:19px;
+    letter-spacing:.06em;text-transform:uppercase;margin:0}
+  .brand .wk{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8F9AA3}
+
+  .days{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+  .days::-webkit-scrollbar{display:none}
+  .day-chip{flex:0 0 auto;border:1px solid #3A424B;background:transparent;color:#A8B2BA;
+    border-radius:2px;padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px}
+  .day-chip .dot{width:5px;height:5px;border-radius:50%;background:#5A646D}
+  .day-chip[data-kind="lift"] .dot{background:#7FA0BC}
+  .day-chip[data-kind="run"] .dot{background:var(--bib)}
+  .day-chip[aria-selected="true"]{background:var(--concrete);color:var(--ink);border-color:var(--concrete)}
+  .day-chip[aria-selected="true"] .dot{background:var(--ink)}
+  .day-chip.today::after{content:"HOJE";font-size:9px;letter-spacing:.08em;color:var(--bib)}
+
+  .session{padding:18px var(--pad) 4px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+    display:flex;align-items:center;gap:8px}
+  .eyebrow .rule{flex:1;height:1px;background:var(--line)}
+  .session h2{font-family:"Archivo Narrow","Archivo",sans-serif;font-weight:700;font-size:32px;
+    line-height:1.05;letter-spacing:-.01em;margin:6px 0 4px;text-transform:uppercase}
+  .session p{margin:0;color:var(--muted);font-size:13px}
+  .meter{display:flex;align-items:center;gap:10px;margin-top:14px}
+  .meter .bar{flex:1;height:6px;background:var(--concrete-2);border-radius:99px;overflow:hidden}
+  .meter .fill{height:100%;width:0;background:var(--ink);transition:width .25s ease}
+  .meter .num{font-family:"Archivo Narrow",sans-serif;font-weight:700;font-size:13px;
+    letter-spacing:.06em;color:var(--muted)}
+
+  main{padding:14px var(--pad) 0;display:flex;flex-direction:column;gap:10px}
+  .ex{background:#F3F1EC;border:1px solid var(--line);border-radius:3px;
+    border-left:3px solid var(--iron);overflow:hidden}
+  .ex.run{border-left-color:var(--bib);background:#F6EEE9}
+  .ex.done{opacity:.55}
+  .ex-top{display:flex;gap:10px;padding:12px 12px 8px;align-items:flex-start}
+  .bib{font-family:"Archivo Narrow",sans-serif;font-weight:700;font-size:13px;color:#fff;
+    background:var(--iron);border-radius:2px;min-width:26px;height:24px;display:flex;
+    align-items:center;justify-content:center;letter-spacing:.04em;flex:0 0 auto}
+  .ex.run .bib{background:var(--bib)}
+  .ex-name{flex:1;min-width:0}
+  .ex-name h3{font-size:16px;font-weight:700;margin:0;line-height:1.25;letter-spacing:-.01em}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+  .tag{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted);
+    border:1px solid var(--line);border-radius:2px;padding:2px 6px}
+  .tag.hard{color:var(--bib);border-color:#E5B7A6}
+
+  .loadrow{display:flex;align-items:center;gap:8px;padding:0 12px 10px}
+  .loadrow label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    font-weight:700;color:var(--muted)}
+  .loadrow input{flex:1;min-width:0;border:1px solid var(--line);background:#fff;border-radius:2px;
+    padding:9px 10px;font-family:"Archivo Narrow",sans-serif;font-weight:700;font-size:15px;
+    color:var(--ink);-webkit-user-select:text;user-select:text}
+  .loadrow input::placeholder{color:#B6B1A8;font-weight:600}
+  .prev{font-size:11px;color:var(--muted);white-space:nowrap}
+
+  .sets{display:flex;gap:6px;padding:0 12px 12px}
+  .set{flex:1;min-height:62px;border:1px solid var(--line);background:#fff;border-radius:2px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    cursor:pointer;font-family:inherit;color:var(--ink);padding:6px 4px;transition:.12s}
+  .set .n{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .set .t{font-family:"Archivo Narrow",sans-serif;font-weight:700;font-size:14px;text-align:center;line-height:1.15}
+  .set[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .set[aria-pressed="true"] .n{color:#98A0A8}
+  .set.tofail .t{color:var(--bib)}
+  .set.tofail[aria-pressed="true"] .t{color:#FF9C7A}
+
+  .why{padding:0 12px 12px;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .why b{color:var(--ink);font-weight:700}
+
+  .panel{margin:14px var(--pad) 0;padding:16px;border:1px dashed var(--line);border-radius:3px;
+    font-size:13.5px;color:var(--muted);line-height:1.5}
+  .panel h3{font-family:"Archivo Narrow",sans-serif;font-size:14px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink);margin:0 0 6px}
+
+  .timerbar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--ink);color:#fff;
+    padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
+  .clock{font-family:"Archivo Narrow",sans-serif;font-weight:700;font-size:26px;letter-spacing:.04em;
+    min-width:74px;font-variant-numeric:tabular-nums}
+  .clock.run{color:var(--bib)}
+  .tbtn{flex:1;border:1px solid #3A424B;background:transparent;color:#D8D5CE;border-radius:2px;
+    padding:11px 6px;font-family:"Archivo Narrow",sans-serif;font-weight:700;font-size:13px;
+    letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+  .tbtn.primary{background:var(--concrete);color:var(--ink);border-color:var(--concrete)}
+
+  footer{padding:24px var(--pad) 8px;font-size:11.5px;color:var(--muted);line-height:1.6}
+  #installBar{display:none;margin:14px var(--pad) 0;padding:12px 14px;background:var(--ink);
+    color:var(--concrete);border-radius:3px;font-size:13px;align-items:center;gap:10px}
+  #installBar button{border:0;background:var(--bib);color:#fff;border-radius:2px;padding:9px 14px;
+    font-family:"Archivo Narrow",sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    font-size:12px;cursor:pointer;flex:0 0 auto}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  :focus-visible{outline:2px solid var(--bib);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Treino Híbrido</h1>
+    <span class="wk">Hipertrofia · 2×/sem</span>
+  </div>
+  <div class="days" id="days" role="tablist"></div>
+</header>
+
+<div id="installBar"><span style="flex:1">Instalar na tela inicial</span><button id="installBtn">Instalar</button></div>
+
+<section class="session">
+  <div class="eyebrow"><span id="kicker">—</span><span class="rule"></span><span id="dayName">—</span></div>
+  <h2 id="title">—</h2>
+  <p id="subtitle">—</p>
+  <div class="meter">
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <span class="num" id="count">0/0</span>
+  </div>
+</section>
+
+<main id="list"></main>
+<div id="extra"></div>
+
+<footer>
+  Séries: 1ª a 80% da carga · 2ª a 100% · 3ª no esforço indicado.<br>
+  <b>1 RIR</b> = pare com 1 repetição na reserva. <b>Falha</b> = até não sair mais nenhuma limpa.<br>
+  Suba a carga quando a última série passar de ~15 reps.<br><br>
+  <span id="verline"></span>
+</footer>
+
+<div class="timerbar">
+  <span class="clock" id="clock">1:30</span>
+  <button class="tbtn primary" id="startBtn">Iniciar</button>
+  <button class="tbtn" id="lenBtn">90s</button>
+  <button class="tbtn" id="resetBtn">Zerar dia</button>
+</div>
+
+<script>
+const W = [
+  { key:"seg", day:"Segunda", kind:"lift", title:"Upper A", sub:"Peito, costas, ombro, braços — ênfase horizontal",
+    ex:[
+      {n:"Supino reto (máquina)", g:"Peito", t:"Composto", last:"1 RIR", reps:"12", why:"Composto pesado fica a <b>1 RIR</b>: falha real aqui custa muita fadiga articular e de sistema nervoso sem ganho proporcional."},
+      {n:"Puxada alta / graviton", g:"Costas", t:"Composto", last:"1 RIR", reps:"12", why:"Puxada vertical. Recruta bíceps junto."},
+      {n:"Desenvolvimento", g:"Ombro", t:"Composto", last:"1 RIR", reps:"12", why:"Deltoide anterior + tríceps."},
+      {n:"Remada baixa", g:"Costas", t:"Composto", last:"1 RIR", reps:"12", why:"Puxada horizontal — complementa a puxada alta em ângulo diferente."},
+      {n:"Elevação lateral", g:"Ombro", t:"Isolado", last:"Falha", reps:"12", why:"Deltoide medial — é o que dá largura de ombro. Isolado, então <b>falha real</b>."},
+      {n:"Rosca direta", g:"Bíceps", t:"Isolado", last:"Falha", reps:"12", why:""},
+      {n:"Tríceps francês", g:"Tríceps", t:"Isolado", last:"Falha", reps:"12", why:"Braço acima da cabeça alonga a cabeça longa do tríceps."},
+      {n:"Abdominal na paralela", g:"Core", t:"Isolado", last:"Falha", reps:"12-15", why:""}
+    ],
+    cardio:{ title:"Corrida leve — pós-treino",
+      body:"Ritmo conversável, distância curta a média. Sem cronômetro, sem esforço. Se der, espere <b>3h</b> depois da musculação; se não der, faça logo após — só mantenha leve de verdade.",
+      why:"Depois de treino de membro superior a corrida quase não compete com nada: as pernas chegam descansadas. Por isso os dois dias de corrida ficaram aqui e não depois de perna." } },
+
+  { key:"ter", day:"Terça", kind:"lift", title:"Lower A", sub:"Quadríceps, panturrilha, core",
+    ex:[
+      {n:"Agachamento", g:"Quadríceps", t:"Composto", last:"1 RIR", reps:"12", why:"Exercício mais técnico da semana — <b>1 RIR</b> também protege a execução, que degrada rápido perto da falha."},
+      {n:"Leg press", g:"Quadríceps", t:"Composto", last:"1 RIR", reps:"12", why:"Carga alta com menos exigência de estabilização que o agachamento."},
+      {n:"Extensora", g:"Quadríceps", t:"Isolado", last:"Falha", reps:"12", why:""},
+      {n:"Flexora", g:"Posterior", t:"Isolado", last:"Falha", reps:"12", why:""},
+      {n:"Panturrilha em pé", g:"Panturrilha", t:"Isolado", last:"Falha", reps:"15", why:"Joelho estendido → mais gastrocnêmio. Responde melhor a reps altas."},
+      {n:"Abdominal curto", g:"Core", t:"Isolado", last:"Falha", reps:"12-15", why:""}
+    ] },
+
+  { key:"qua", day:"Quarta", kind:"rest", title:"Descanso", sub:"Sem treino. Recuperação de verdade.",
+    ex:[], note:{ title:"Por que descanso aqui",
+      body:"O cardio virou pós-treino nas segundas e quintas, o que liberou este dia. Você tem 2 folgas por semana sem perder nenhuma série — o volume total é o mesmo.<br><br>Se quiser se mexer: caminhada ou mobilidade. Nada que gere fadiga." } },
+
+  { key:"qui", day:"Quinta", kind:"lift", title:"Upper B", sub:"Peito, costas, ombro, braços — ênfase inclinada/unilateral",
+    ex:[
+      {n:"Supino inclinado (halteres)", g:"Peito", t:"Composto", last:"1 RIR", reps:"12", why:"Ângulo diferente do supino de segunda — é assim que o peito recebe 2 estímulos distintos na semana."},
+      {n:"Remada com apoio no peito", g:"Costas", t:"Composto", last:"1 RIR", reps:"12", why:"O apoio tira a lombar da equação, então você chega mais perto do limite das costas."},
+      {n:"Puxada unilateral", g:"Costas", t:"Composto", last:"1 RIR", reps:"12", why:"Um lado por vez — expõe e corrige assimetrias."},
+      {n:"Crucifixo", g:"Peito", t:"Isolado", last:"Falha", reps:"12", why:""},
+      {n:"Face pull", g:"Ombro", t:"Isolado", last:"Falha", reps:"12", why:"Deltoide posterior. Equilibra todo o volume de empurrar da semana — é saúde de ombro, não estética."},
+      {n:"Rosca scott", g:"Bíceps", t:"Isolado", last:"Falha", reps:"12", why:""},
+      {n:"Tríceps coice", g:"Tríceps", t:"Isolado", last:"Falha", reps:"12", why:""},
+      {n:"Prancha", g:"Core", t:"Isolado", last:"Falha", reps:"30-45s", why:""}
+    ],
+    cardio:{ title:"Corrida de qualidade — pós-treino",
+      body:"10 min leve · <b>6 × 1 min forte</b> com 2 min leve entre cada · 5 min leve pra fechar.<br><br>Sessão mais intensa da semana. Se conseguir separar <b>3h+</b> da musculação, separe — o intervalado rende bem melhor com o corpo fresco.",
+      why:"Alternativa pra variar em outras semanas: ritmo médio contínuo, distância média a longa." } },
+
+  { key:"sex", day:"Sexta", kind:"lift", title:"Lower B", sub:"Posterior, glúteo, panturrilha, core",
+    ex:[
+      {n:"Stiff (terra romeno)", g:"Posterior", t:"Composto", last:"1 RIR", reps:"10", why:"<b>Novo.</b> Seu treino não tinha nenhum movimento de dobrar o quadril — só agachar e estender. Era a maior lacuna."},
+      {n:"Afundo / passada", g:"Glúteo", t:"Composto", last:"1 RIR", reps:"10 /perna", why:"<b>Novo.</b> Unilateral: pega glúteo e quadríceps e corrige diferença entre as pernas."},
+      {n:"Cadeira flexora", g:"Posterior", t:"Isolado", last:"Falha", reps:"12", why:"Flexão de joelho — complementa o stiff, que trabalha o posterior pelo quadril."},
+      {n:"Elevação pélvica (hip thrust)", g:"Glúteo", t:"Isolado", last:"Falha", reps:"12", why:"<b>Novo.</b> Melhor isolador de glúteo que existe. Serve pro shape e pra potência na corrida."},
+      {n:"Panturrilha sentado", g:"Panturrilha", t:"Isolado", last:"Falha", reps:"15", why:"Joelho flexionado → sóleo, que a panturrilha em pé de terça não pega direito."},
+      {n:"Prancha lateral", g:"Core", t:"Isolado", last:"Falha", reps:"30-45s /lado", why:"<b>Novo.</b> Oblíquos."}
+    ] },
+
+  { key:"sab", day:"Sábado", kind:"run", title:"Corrida longa", sub:"Opcional — só se estiver recuperado",
+    ex:[], note:{ title:"Opcional de verdade",
+      body:"Ritmo leve, distância maior que a de segunda. É a única sessão do plano que dá pra cortar sem prejuízo nenhum.<br><br><b>Corte quando:</b> as pernas ainda estiverem doloridas da sexta, o sono estiver ruim, ou as cargas tiverem caído na semana." } },
+
+  { key:"dom", day:"Domingo", kind:"rest", title:"Descanso", sub:"Nada. Nem caminhada longa.",
+    ex:[], note:{ title:"O dia que faz o resto funcionar",
+      body:"Hipertrofia acontece na recuperação, não no treino.<br><br><b>A cada 6-8 semanas:</b> faça uma semana leve — mesmos exercícios, mas pare tudo a 2-3 reps da falha. Você volta mais forte." } }
+];
+
+/* ---------- persistência ---------- */
+const KEY="treino-hibrido-v1";
+let S = { sets:{}, loads:{}, stamp:"" };
+function loadState(){
+  try{ const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
+}
+function saveState(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+}
+/* zera as marcações de série toda semana nova, mas mantém as cargas */
+function weekStamp(){
+  const d=new Date(); const t=new Date(d); t.setDate(d.getDate()-((d.getDay()+6)%7));
+  return t.getFullYear()+"-"+t.getMonth()+"-"+t.getDate();
+}
+function rolloverWeek(){
+  const w=weekStamp();
+  if(S.stamp!==w){ S.sets={}; S.stamp=w; saveState(); }
+}
+
+const MAP={0:"dom",1:"seg",2:"ter",3:"qua",4:"qui",5:"sex",6:"sab"};
+const todayKey=MAP[new Date().getDay()];
+let current=W.findIndex(d=>d.key===todayKey); if(current<0) current=0;
+const sid=(d,i,s)=>d.key+"-"+i+"-"+s;
+const lid=(d,i)=>d.key+"-"+i;
+
+function renderDays(){
+  const el=document.getElementById("days"); el.innerHTML="";
+  W.forEach((d,i)=>{
+    const b=document.createElement("button");
+    b.className="day-chip"+(d.key===todayKey?" today":"");
+    b.dataset.kind=d.cardio?"run":d.kind;
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected", i===current);
+    b.innerHTML='<span class="dot"></span>'+d.day.slice(0,3);
+    b.onclick=()=>{current=i;render();window.scrollTo({top:0,behavior:"smooth"});};
+    el.appendChild(b);
+  });
+  const sel=el.children[current];
+  if(sel) sel.scrollIntoView({inline:"center",block:"nearest"});
+}
+
+function render(){
+  const d=W[current];
+  renderDays();
+  document.getElementById("kicker").textContent =
+    d.kind==="lift"?"Musculação":d.kind==="run"?"Corrida":"Recuperação";
+  document.getElementById("dayName").textContent=d.day;
+  document.getElementById("title").textContent=d.title;
+  document.getElementById("subtitle").textContent=d.sub;
+
+  const list=document.getElementById("list"); list.innerHTML="";
+  d.ex.forEach((e,i)=>{
+    const card=document.createElement("div"); card.className="ex";
+    const k=[0,1,2].map(s=>sid(d,i,s));
+    if(k.every(x=>S.sets[x])) card.classList.add("done");
+    const fail=e.last==="Falha";
+    card.innerHTML=`
+      <div class="ex-top">
+        <span class="bib">${String(i+1).padStart(2,"0")}</span>
+        <div class="ex-name"><h3>${e.n}</h3>
+          <div class="tags">
+            <span class="tag">${e.g}</span><span class="tag">${e.t}</span>
+            <span class="tag ${fail?"hard":""}">3ª: ${e.last}</span>
+          </div>
+        </div>
+      </div>
+      <div class="loadrow">
+        <label for="L${i}">Carga</label>
+        <input id="L${i}" inputmode="decimal" placeholder="kg" value="${S.loads[lid(d,i)]||""}">
+      </div>
+      <div class="sets">
+        <button class="set" aria-pressed="${!!S.sets[k[0]]}" data-k="${k[0]}">
+          <span class="n">1 · 80%</span><span class="t">${e.reps}</span></button>
+        <button class="set" aria-pressed="${!!S.sets[k[1]]}" data-k="${k[1]}">
+          <span class="n">2 · 100%</span><span class="t">${e.reps}</span></button>
+        <button class="set ${fail?"tofail":""}" aria-pressed="${!!S.sets[k[2]]}" data-k="${k[2]}">
+          <span class="n">3 · 100%</span><span class="t">${e.last}</span></button>
+      </div>
+      ${e.why?`<div class="why">${e.why}</div>`:""}`;
+
+    card.querySelectorAll(".set").forEach(btn=>{
+      btn.onclick=()=>{
+        const key=btn.dataset.k;
+        S.sets[key]=!S.sets[key]; saveState();
+        if(S.sets[key]){ startTimer(); if(navigator.vibrate) navigator.vibrate(12); }
+        render();
+      };
+    });
+    const inp=card.querySelector("input");
+    inp.oninput=()=>{ S.loads[lid(d,i)]=inp.value; saveState(); };
+    list.appendChild(card);
+  });
+
+  const extra=document.getElementById("extra"); extra.innerHTML="";
+  if(d.cardio){
+    const c=document.createElement("div"); c.className="ex run";
+    c.style.margin="10px var(--pad) 0";
+    c.innerHTML=`<div class="ex-top"><span class="bib">RUN</span>
+      <div class="ex-name"><h3>${d.cardio.title}</h3></div></div>
+      <div class="why" style="padding-top:0">${d.cardio.body}<br><br>${d.cardio.why}</div>`;
+    extra.appendChild(c);
+  }
+  if(d.note){
+    const p=document.createElement("div"); p.className="panel";
+    p.innerHTML=`<h3>${d.note.title}</h3>${d.note.body}`;
+    extra.appendChild(p);
+  }
+
+  const total=d.ex.length*3;
+  const doneN=d.ex.reduce((a,_,i)=>a+[0,1,2].filter(s=>S.sets[sid(d,i,s)]).length,0);
+  document.getElementById("fill").style.width= total?(doneN/total*100)+"%":"0%";
+  document.getElementById("count").textContent= total?doneN+"/"+total+" séries":"—";
+}
+
+/* ---------- descanso ---------- */
+const LENS=[90,120,60]; let li=0,left=90,tick=null,endAt=0;
+const clock=document.getElementById("clock");
+const show=()=>clock.textContent=Math.floor(left/60)+":"+String(Math.max(0,left)%60).padStart(2,"0");
+function stopTimer(){ clearInterval(tick); tick=null; left=LENS[li]; show();
+  clock.classList.remove("run"); document.getElementById("startBtn").textContent="Iniciar"; }
+function startTimer(){
+  clearInterval(tick); endAt=Date.now()+LENS[li]*1000; left=LENS[li]; show();
+  clock.classList.add("run"); document.getElementById("startBtn").textContent="Parar";
+  tick=setInterval(()=>{
+    left=Math.round((endAt-Date.now())/1000); show();
+    if(left<=0){ if(navigator.vibrate) navigator.vibrate([180,90,180]); stopTimer(); }
+  },250);
+}
+document.getElementById("startBtn").onclick=()=>tick?stopTimer():startTimer();
+document.getElementById("lenBtn").onclick=()=>{ li=(li+1)%LENS.length; left=LENS[li]; show();
+  document.getElementById("lenBtn").textContent=LENS[li]+"s"; if(tick) startTimer(); };
+document.getElementById("resetBtn").onclick=()=>{
+  const d=W[current];
+  d.ex.forEach((_,i)=>[0,1,2].forEach(s=>delete S.sets[sid(d,i,s)]));
+  saveState(); render();
+};
+/* recalcula ao voltar de segundo plano */
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && tick){ left=Math.round((endAt-Date.now())/1000); show(); }});
+
+/* ---------- instalação ---------- */
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); deferred=e;
+  document.getElementById("installBar").style.display="flex";
+});
+document.getElementById("installBtn").onclick=async()=>{
+  if(!deferred) return;
+  deferred.prompt(); await deferred.userChoice;
+  deferred=null; document.getElementById("installBar").style.display="none";
+};
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+document.getElementById("verline").textContent =
+  ("serviceWorker" in navigator && location.protocol!=="file:") ? "Funciona offline." : "";
+
+loadState(); rolloverWeek(); show(); render();
+</script>
+</body>
+</html>
